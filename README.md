@@ -89,6 +89,7 @@ SECRET_KEY=dev-secret-key
 DEBUG=True
 MONGODB_URI=mongodb+srv://usuario:password@cluster/db
 MONGODB_NAME=BD_DAMM
+MONGO_URI=mongodb+srv://usuario:password@cluster/db
 GEMINI_API_KEY=tu_api_key_opcional
 GEMINI_MODEL=gemini-2.5-flash
 ROUTE_DEMO_LIMIT=5
@@ -96,7 +97,10 @@ ROUTE_DEMO_LIMIT=5
 
 Notas:
 
-- `MONGODB_URI` y `MONGODB_NAME` son necesarios para Django.
+- `MONGODB_URI` y `MONGODB_NAME` son necesarios para Django (`config/settings.py`) y para las vistas del dashboard y la carga.
+- `MONGO_URI` la lee por separado `damm/mapa.py` (`get_mongo_from_env`) al calcular la ruta, y esa función usa la base `BD_DAMM` fija en el código. Si no está definida, el cálculo de ruta lanza un error. Usa el mismo valor que `MONGODB_URI`.
+- Nunca subas el `.env` (está en `.gitignore`); `MONGODB_URI` incluye credenciales.
+- `ALLOWED_HOSTS` también se lee del entorno. `DEBUG` es `False` si no se define.
 - `GEMINI_API_KEY` solo es necesario para que el chat responda con Gemini.
 - `ROUTE_DEMO_LIMIT` limita el número de clientes usados en la demo de ruta.
 
@@ -112,7 +116,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-Si `pip` no interpreta correctamente `requirements.txt`, conviértelo a UTF-8 o instala las dependencias principales:
+`requirements.txt` está en UTF-8 y fija versiones exactas (Django 5.2, ortools, pandas 3, numpy 2.4…); no se ha comprobado la instalación en un entorno limpio. Si alguna versión no está disponible, instala las dependencias principales sin fijar versión:
 
 ```bash
 python -m pip install Django django-mongodb-backend pymongo dnspython python-dotenv ortools pandas
@@ -199,6 +203,22 @@ La pantalla `/distribucion` divide el camión en zonas:
 - `P6`: últimas paradas.
 
 El usuario puede mover paquetes entre zonas. La interfaz recalcula avisos y score operativo según accesibilidad, equilibrio, ocupación y retornables.
+
+## Estado del código
+
+Prototipo de hackathon. Esta revisión de la documentación contrastó el README con el código (variables de entorno, rutas, flujo de `mapa.py`); no se ha ejecutado la aplicación porque requiere una base MongoDB con los datos.
+
+- **Pruebas:** no hay. `damm/tests.py` es la plantilla vacía de Django.
+- **Archivo sin usar:** `static/js/server.js` es un servidor Express que reenvía el chat a Gemini; no forma parte de la aplicación Django, depende de una carpeta `frontend` que no existe y el repositorio no tiene `package.json`. `static/py/csv_to_json.py` es una copia de `scripts/csv_to_json.py`.
+- **Despliegue:** la URL pública indicada arriba no se ha verificado desde este repositorio.
+
+## Datos del repositorio
+
+`static/csv/` y `static/assets/` contienen los datos operativos de reparto facilitados para el hackathon (unos 100 MB entre CSV y JSON, incluidas direcciones de clientes). Antes de hacer público o reutilizar el repositorio conviene confirmar con la organización que su redistribución está permitida.
+
+## Contribuciones
+
+Proyecto de equipo de cinco personas (lista arriba). Este repositorio no registra la autoría por módulo, así que el README no atribuye partes concretas a cada miembro.
 
 ## Limitaciones del MVP
 
