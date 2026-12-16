@@ -5,7 +5,7 @@ import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from pymongo import MongoClient
+from django.db import connections
 
 try:
     from ortools.constraint_solver import routing_enums_pb2
@@ -119,13 +119,10 @@ def get_collection(db, candidates):
 
 
 def get_mongo_from_env():
-    uri = os.getenv("MONGO_URI")
-
-    if not uri:
-        raise RuntimeError("MONGO_URI no configurada. Usa la conexión de Django o exporta MONGO_URI.")
-
-    client = MongoClient(uri)
-    return client["BD_DAMM"]
+    """Return the database configured for Django's default MongoDB connection."""
+    connection = connections["default"]
+    connection.ensure_connection()
+    return connection.connection[connection.settings_dict["NAME"]]
 
 
 def get_json(url, headers=None, timeout=10):
@@ -201,7 +198,7 @@ def build_fallback_time_matrix(coords_list):
 
         for destination in coords_list:
             km = haversine_km_lonlat(origin, destination)
-            minutes = max(1, round((km / 35) * 60))
+            minutes = 0 if km == 0 else max(1, round((km / 35) * 60))
             row.append(minutes)
 
         matrix.append(row)

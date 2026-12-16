@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -23,14 +24,24 @@ load_dotenv(BASE_DIR / ".env")
 
 
 # SECURITY
-SECRET_KEY = os.getenv("SECRET_KEY", "dev-key")
+SECRET_KEY = os.getenv("SECRET_KEY", "").strip()
+if not SECRET_KEY:
+    raise ImproperlyConfigured("Set SECRET_KEY in the environment before starting Django.")
 
-DEBUG = os.getenv("DEBUG", "False") == "True"
+DEBUG = os.getenv("DEBUG", "False").strip().lower() in {"1", "true", "yes"}
+if not DEBUG and len(SECRET_KEY) < 32:
+    raise ImproperlyConfigured("Production SECRET_KEY must contain at least 32 characters.")
 
-ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS",
-    "127.0.0.1,localhost"
-).split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+    if host.strip()
+]
+
+MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
+MONGODB_NAME = os.getenv("MONGODB_NAME", "").strip()
+if bool(MONGODB_URI) != bool(MONGODB_NAME):
+    raise ImproperlyConfigured("Set both MONGODB_URI and MONGODB_NAME, or leave both unset.")
 
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
@@ -89,8 +100,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     "default": {
         "ENGINE": "django_mongodb_backend",
-        "HOST": os.getenv("MONGODB_URI"),
-        "NAME": os.getenv("MONGODB_NAME"),
+        "HOST": MONGODB_URI or "mongodb://127.0.0.1:27017",
+        "NAME": MONGODB_NAME or "BD_DAMM",
     }
 }
 
